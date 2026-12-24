@@ -220,7 +220,7 @@ export function AccountsPage() {
                       onDragOver={(e) => over(e, `a:${a.id}`)}
                       onDrop={(e) => onDrop(e, a.id, group)}
                       onClick={(e) => pick(e, a.id, false)}
-                      onDoubleClick={() => setEditing(a.id)}
+                      onDoubleClick={(e) => !(e.target as Element).closest("button") && setEditing(a.id)}
                       onContextMenu={(e) => openMenu(e, a)}
                     >
                       <Checkbox
@@ -250,6 +250,15 @@ export function AccountsPage() {
                       ) : (
                         <span className={`dot ${a.status}`} role="img" aria-label={statusText(a)} title={statusText(a)} />
                       )}
+                      <IconButton
+                        label={t("openBrowser")}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void run(api.browse(a.id));
+                        }}
+                      >
+                        <AppWindow size={17} />
+                      </IconButton>
                       <IconButton label="Menu" onClick={(e) => openMenu(e, a)}>
                         <MoreHorizontal size={17} />
                       </IconButton>

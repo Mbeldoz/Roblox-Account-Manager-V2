@@ -177,7 +177,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            theme: "system".into(),
+            theme: "dark".into(),
             language: "id".into(),
             hide_names: false,
             check_on_start: false,

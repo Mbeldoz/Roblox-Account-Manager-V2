@@ -9,6 +9,7 @@ mod legacy;
 mod model;
 mod perf;
 mod proxy;
+mod relay;
 mod roblox;
 mod state;
 mod target;

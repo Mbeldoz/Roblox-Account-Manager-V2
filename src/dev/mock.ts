@@ -24,7 +24,7 @@ let proxies: Proxy[] = [
   { id: "p2", name: "203.0.113.24:1080", scheme: "socks5", address: "203.0.113.24:1080", user: null },
 ];
 let settings: Settings = {
-  theme: "system", language: "id", hideNames: false, checkOnStart: false, autoRefresh: false, refreshDays: 14, launchDelay: 3, defaultProxy: null,
+  theme: "dark", language: "id", hideNames: false, checkOnStart: false, autoRefresh: false, refreshDays: 14, launchDelay: 3, defaultProxy: null,
   perf: { enabled: false, fps: null, quality: null, volume: null, priority: "normal", texture: null, msaa: null, renderer: "default", graySky: false, noGrass: false, lowDetail: false },
   games: [game(1818, "Contoh: Crossroads", { favorite: true, lastPlayed: now - 2 * HOUR }), game(2222, "Contoh: Menara Obby", { lastPlayed: now - 26 * HOUR }), game(3333, "Contoh: Kota Malam", { lastPlayed: now - 90 * HOUR })],
 };

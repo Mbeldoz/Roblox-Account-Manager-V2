@@ -329,7 +329,12 @@ pub async fn browse(app: S<'_>, id: i64) -> Result<()> {
     let s = app.session(id)?;
     let name = app.read(|v| v.accounts.iter().find(|a| a.id == id).map(|a| a.username.clone()))?.unwrap_or_default();
     let hide = app.settings().hide_names;
-    let title = if hide { "Roblox".to_owned() } else { format!("Roblox — {name}") };
+    let mut title = if hide { "Roblox".to_owned() } else { format!("Roblox — {name}") };
+    if let Some(url) = &s.proxy
+        && let Some(p) = app.read(|v| v.proxies.iter().find(|p| p.url == *url).map(|p| p.name.clone()))?
+    {
+        title += &format!(" · proxy {p}");
+    }
     let (me, proxy) = (app.inner().clone(), s.proxy.clone());
     browser::browse(&app.handle, &app.dir, title, id, s.cookie, s.proxy.as_deref(), move |cookie| {
         let (me, s) = (me.clone(), Session { id: 0, cookie, proxy: proxy.clone() });

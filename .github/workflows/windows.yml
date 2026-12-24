@@ -47,6 +47,10 @@ jobs:
           if ($app.HasExited) { throw "The app exited with code $($app.ExitCode)" }
           if ($app.MainWindowTitle -ne 'Roblox Account Manager') { throw "Unexpected window: '$($app.MainWindowTitle)'" }
           Stop-Process $app
+      - name: Separate browser goes through the proxy
+        run: |
+          cargo build --locked --features custom-protocol --manifest-path src-tauri/Cargo.toml
+          node src-tauri/tests/browser.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: installer

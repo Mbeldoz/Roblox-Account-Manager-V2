@@ -1,4 +1,5 @@
 import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { type Account, type AppError, api, type LaunchEvent, type Settings, type Snapshot } from "./api";
 import { errorText, setLanguage, t } from "./i18n";
@@ -123,7 +124,9 @@ export function StoreProvider({ children, fallback }: { children: ReactNode; fal
     if (!settings) return;
     if (settings.theme === "system") delete document.documentElement.dataset.theme;
     else document.documentElement.dataset.theme = settings.theme;
-  }, [settings]);
+    // The title bar.
+    getCurrentWindow().setTheme(settings.theme === "system" ? null : settings.theme).catch(console.error);
+  }, [settings?.theme]);
 
   const save = useCallback(
     (patch: Partial<Settings>) => {

@@ -12,13 +12,16 @@ use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
 use url::Url;
 
 use crate::error::{Error, Result};
-use crate::proxy;
+use crate::relay::{self, Relay};
 
 const COOKIE: &str = ".ROBLOSECURITY";
 const HOME: &str = "https://www.roblox.com/home";
 const LOGIN: &str = "https://www.roblox.com/login";
 const LOGIN_LABEL: &str = "roblox-login";
 const LOGIN_TIME: Duration = Duration::from_secs(15 * 60);
+/// Tauri's own, which it leaves out once a window has others.
+#[cfg(windows)]
+const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection";
 const POLL: Duration = Duration::from_millis(600);
 
 fn is_roblox(host: &str) -> bool {
@@ -35,13 +38,6 @@ fn allowed(url: &Url) -> bool {
         // WebKitGTK also asks about frames (captcha); WebView2 asks only about the page itself.
         _ => cfg!(not(windows)),
     }
-}
-
-/// Chromium can't sign in to a SOCKS proxy, and WebView windows take only HTTP and SOCKS5 ones.
-fn check_proxy(url: &str) -> Result<()> {
-    let p = proxy::parts(url);
-    let ok = p.scheme == "http" || (p.scheme == "socks5" && p.user.is_empty());
-    ok.then_some(()).ok_or(Error::new("proxyNoBrowser"))
 }
 
 /// WebView2 refuses two proxies in one profile folder, so each pair gets its own.
@@ -87,13 +83,25 @@ async fn open(app: &AppHandle, page: Page<'_>) -> Result<WebviewWindow> {
             }
             NewWindowResponse::Deny
         });
+    let mut relay = None;
     if let Some(p) = page.proxy {
-        check_proxy(p)?;
-        let parts = proxy::parts(p);
-        b = b.proxy_url(format!("{}://{}", parts.scheme, parts.address).parse().map_err(|_| Error::new("proxyNoBrowser"))?);
+        let r = relay::to(p).await?;
+        #[cfg(windows)]
+        {
+            // WebRTC would otherwise show websites the real IP address.
+            b = b.additional_browser_args(&format!(
+                "{BROWSER_ARGS} --proxy-server=http://{} --force-webrtc-ip-handling-policy=disable_non_proxied_udp --webrtc-ip-handling-policy=disable_non_proxied_udp",
+                r.address
+            ));
+        }
+        #[cfg(not(windows))]
+        {
+            b = b.proxy_url(format!("http://{}", r.address).parse().map_err(|_| Error::new("internal"))?);
+        }
+        relay = Some(r);
     }
     let window = b.build()?;
-    if let Err(e) = prepare(&window, page.cookie, page.proxy).await {
+    if let Err(e) = prepare(&window, page.cookie, relay).await {
         let _ = window.destroy();
         return Err(e);
     }
@@ -223,13 +231,12 @@ unsafe fn delete_cookie(core: &webview2_com::Microsoft::Web::WebView2::Win32::IC
 }
 
 #[cfg(windows)]
-async fn prepare(window: &WebviewWindow, cookie: Option<&str>, proxy: Option<&str>) -> Result<()> {
+async fn prepare(window: &WebviewWindow, cookie: Option<&str>, relay: Option<Relay>) -> Result<()> {
     use webview2_com::BasicAuthenticationRequestedEventHandler;
     use webview2_com::Microsoft::Web::WebView2::Win32::{COREWEBVIEW2_COOKIE_SAME_SITE_KIND_LAX, ICoreWebView2_2, ICoreWebView2_10};
     use windows::core::{HSTRING, Interface, PWSTR, w};
 
     let cookie = cookie.map(HSTRING::from);
-    let login = proxy.map(proxy::parts).filter(|p| !p.user.is_empty());
     with_core(window, move |core| {
         // SAFETY: COM calls on the main thread on live interfaces; every string outlives its call.
         unsafe {
@@ -243,25 +250,20 @@ async fn prepare(window: &WebviewWindow, cookie: Option<&str>, proxy: Option<&st
                 c.SetSameSite(COREWEBVIEW2_COOKIE_SAME_SITE_KIND_LAX)?;
                 m.AddOrUpdateCookie(&c)?;
             }
-            if let Some(login) = login {
-                let tries = std::cell::Cell::new(0);
+            if let Some(relay) = relay {
                 let handler = BasicAuthenticationRequestedEventHandler::create(Box::new(move |_, args| {
                     let Some(args) = args else { return Ok(()) };
                     let mut uri = PWSTR::null();
                     args.Uri(&mut uri)?;
                     let uri = webview2_com::take_pwstr(uri);
                     let from = uri.split_once("://").map_or(uri.as_str(), |(_, r)| r).trim_end_matches('/');
-                    // A website asking for a login must never get the proxy's.
-                    if !from.eq_ignore_ascii_case(&login.address) {
+                    // A website asking for a login must never get the relay's.
+                    if !from.eq_ignore_ascii_case(&relay.address) {
                         return Ok(());
                     }
-                    tries.set(tries.get() + 1);
-                    if tries.get() > 5 {
-                        return args.SetCancel(true);
-                    }
                     let r = args.Response()?;
-                    r.SetUserName(&HSTRING::from(login.user.as_str()))?;
-                    r.SetPassword(&HSTRING::from(login.password.as_str()))
+                    r.SetUserName(&HSTRING::from(relay::USER))?;
+                    r.SetPassword(&HSTRING::from(relay.password.as_str()))
                 }));
                 core.cast::<ICoreWebView2_10>()?.add_BasicAuthenticationRequested(&handler, &mut Default::default())?;
             }
@@ -278,7 +280,7 @@ async fn clear_cookie(window: &WebviewWindow) {
 }
 
 #[cfg(not(windows))]
-async fn prepare(window: &WebviewWindow, cookie: Option<&str>, _proxy: Option<&str>) -> Result<()> {
+async fn prepare(window: &WebviewWindow, cookie: Option<&str>, _relay: Option<Relay>) -> Result<()> {
     use tauri::webview::Cookie;
     clear_cookie(window).await;
     if let Some(c) = cookie {
@@ -313,12 +315,6 @@ mod tests {
         for u in ["https://evil.com/", "https://roblox.com.evil.com/", "https://evilroblox.com/", "https://www.roblox.com@evil.com/"] {
             assert!(!ok(u), "{u}");
         }
-    }
-
-    #[test]
-    fn proxies_a_window_can_use() {
-        assert!(check_proxy("http://u:p@h:1").is_ok() && check_proxy("socks5://h:1").is_ok());
-        assert!(check_proxy("socks5://u:p@h:1").is_err() && check_proxy("https://h:1").is_err());
     }
 
     #[test]

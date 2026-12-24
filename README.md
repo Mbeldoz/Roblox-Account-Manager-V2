@@ -7,9 +7,10 @@ Aplikasi Windows untuk menyimpan akun Roblox dan masuk ke game dengan akun yang 
 - **Akun**: tambah lewat login di jendela Roblox, tempel cookie, atau impor `AccountData.json` dari RAM lama. Ada grup, alias, catatan, pencarian, dan urutan dengan seret.
 - **Main**: isi Place ID, link game, link private server, atau `@username`, lalu luncurkan satu atau beberapa akun dengan jeda di antaranya. Game yang pernah dimainkan bisa disimpan.
 - **Server**: lihat server publik dan masuk ke server tertentu.
+- **Browser terpisah**: tombol jendela di tiap akun membuka roblox.com dalam keadaan sudah login, di browser milik aplikasi ini. Cookie dan riwayatnya terpisah dari browser utamamu dan dari akun lain, dan proxy akun itu dipakai kalau ada.
 - **Performa**: batas FPS, kualitas grafis, volume, prioritas proses, dan beberapa FastFlag yang diizinkan Roblox. Mati secara default, dan pengaturan asli dikembalikan saat dimatikan.
 - **Proxy**: HTTP, HTTPS, dan SOCKS5, untuk semua akun atau per akun.
-- Bahasa Indonesia dan Inggris, tema terang dan gelap.
+- Bahasa Indonesia dan Inggris, tema gelap (default) dan terang.
 
 ## Yang sengaja tidak ada
 
@@ -25,9 +26,9 @@ Cookie disimpan terenkripsi di komputermu, terikat ke akun Windows kamu (DPAPI) 
 
 ## Batasan proxy
 
-- Proxy dipakai untuk permintaan aplikasi ini dan jendela login. **Game Roblox sendiri tetap memakai koneksi biasa**, jadi server game melihat IP aslimu.
+- Proxy dipakai untuk permintaan aplikasi ini dan browser terpisahnya. **Game Roblox sendiri tetap memakai koneksi biasa**, jadi server game melihat IP aslimu.
 - Kalau proxy sebuah akun mati, permintaannya gagal. Aplikasi tidak pernah diam-diam beralih ke IP aslimu.
-- Jendela login mendukung proxy HTTP (dengan atau tanpa login) dan SOCKS5 tanpa login. Untuk SOCKS5 dengan login atau proxy HTTPS, tambahkan akun dengan cookie.
+- Browser terpisah mendukung semua jenis proxy itu, dengan atau tanpa password. Tanpa proxy, Roblox tetap melihat IP aslimu, jadi akun-akunmu masih bisa dikaitkan lewat IP. Ciri perangkat (misalnya kartu grafis) tidak disamarkan.
 
 ## Membuat installer
 
