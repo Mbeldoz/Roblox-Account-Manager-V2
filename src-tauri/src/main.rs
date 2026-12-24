@@ -95,6 +95,7 @@ fn main() {
             commands::move_accounts,
             commands::remove_accounts,
             commands::copy_cookie,
+            commands::copy_password,
             commands::copy_text,
             commands::cookies,
             commands::browse,

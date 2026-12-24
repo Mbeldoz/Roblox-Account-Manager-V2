@@ -7,7 +7,7 @@ use tauri::{Emitter, State};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 use uuid::Uuid;
 
-use crate::api::{ServerPage, Session, find_cookies};
+use crate::api::{Found, ServerPage, Session, find_cookies};
 use crate::error::{Error, Result};
 use crate::model::{Account, AccountView, Game, Proxy, ProxyChoice, ProxyView, Settings, Status, now};
 use crate::roblox::{self, InstallView};
@@ -74,6 +74,9 @@ fn put(app: &App, new: Account) -> Result<bool> {
     app.edit(|v| {
         if let Some(a) = v.accounts.iter_mut().find(|a| a.id == new.id) {
             a.cookie = new.cookie;
+            if !new.password.is_empty() {
+                a.password = new.password;
+            }
             a.username = new.username;
             a.display_name = new.display_name;
             a.avatar = new.avatar.or(a.avatar.take());
@@ -90,7 +93,7 @@ fn tracker() -> i64 {
     1_000_000_000_000_000 + (Uuid::new_v4().as_u128() % 8_000_000_000_000_000) as i64
 }
 
-async fn add_cookie(app: &App, cookie: String, choice: ProxyChoice, group: &str) -> Result<bool> {
+async fn add_cookie(app: &App, Found { cookie, password }: Found, choice: ProxyChoice, group: &str) -> Result<bool> {
     let proxy = app.read(|v| proxy::resolve(&choice, app.settings().default_proxy.as_deref(), &v.proxies))??;
     let session = Session { id: 0, cookie, proxy };
     let (user, newer) = app.api.whoami(&session).await?;
@@ -108,6 +111,7 @@ async fn add_cookie(app: &App, cookie: String, choice: ProxyChoice, group: &str)
             added: now(),
             last_checked: Some(now()),
             cookie: newer.unwrap_or(session.cookie),
+            password,
             ..Account::default()
         },
     )
@@ -117,7 +121,7 @@ async fn add_cookie(app: &App, cookie: String, choice: ProxyChoice, group: &str)
 pub async fn add_by_login(app: S<'_>, title: String, proxy: ProxyChoice, group: String) -> Result<Added> {
     let url = app.read(|v| proxy::resolve(&proxy, app.settings().default_proxy.as_deref(), &v.proxies))??;
     let cookie = browser::sign_in(&app.handle, &app.dir, title, url.as_deref()).await?;
-    let added = add_cookie(&app, cookie, proxy, &group).await?;
+    let added = add_cookie(&app, Found { cookie, password: String::new() }, proxy, &group).await?;
     Ok(Added { added: added.into(), updated: (!added).into(), failed: Vec::new() })
 }
 
@@ -129,11 +133,11 @@ pub async fn add_by_cookies(app: S<'_>, text: String, proxy: ProxyChoice, group:
     }
     let _one = app.batch.lock().await;
     let mut out = Added::default();
-    for (i, cookie) in cookies.into_iter().enumerate() {
+    for (i, found) in cookies.into_iter().enumerate() {
         if i > 0 {
             tokio::time::sleep(BATCH_GAP).await;
         }
-        match add_cookie(&app, cookie, proxy.clone(), &group).await {
+        match add_cookie(&app, found, proxy.clone(), &group).await {
             Ok(true) => out.added += 1,
             Ok(false) => out.updated += 1,
             Err(e) => {
@@ -157,7 +161,10 @@ pub async fn import_legacy(app: S<'_>, path: String, password: Option<String>) -
         let mut out = Added::default();
         for new in list {
             // The account here is at least as fresh as the old app's copy.
-            if v.accounts.iter().any(|a| a.id == new.id) {
+            if let Some(a) = v.accounts.iter_mut().find(|a| a.id == new.id) {
+                if a.password.is_empty() {
+                    a.password = new.password;
+                }
                 out.updated += 1;
                 continue;
             }
@@ -177,6 +184,8 @@ pub struct Patch {
     note: Option<String>,
     group: Option<String>,
     proxy: Option<ProxyChoice>,
+    /// Empty removes the saved one.
+    password: Option<String>,
 }
 
 #[tauri::command]
@@ -195,6 +204,9 @@ pub fn update_accounts(app: S, ids: Vec<i64>, patch: Patch) -> Result<()> {
             }
             if let Some(x) = &patch.proxy {
                 a.proxy = x.clone();
+            }
+            if let Some(x) = &patch.password {
+                a.password = x.chars().take(200).collect();
             }
         }
         Ok(())
@@ -234,6 +246,12 @@ pub fn remove_accounts(app: S, ids: Vec<i64>) -> Result<()> {
 pub fn copy_cookie(app: S, id: i64) -> Result<()> {
     let cookie = app.session(id)?.cookie;
     app.handle.clipboard().write_text(cookie).map_err(|e| Error::with("internal", e))
+}
+
+#[tauri::command]
+pub fn copy_password(app: S, id: i64) -> Result<()> {
+    let password = app.read(|v| v.accounts.iter().find(|a| a.id == id).map(|a| a.password.clone()))?.unwrap_or_default();
+    app.handle.clipboard().write_text(password).map_err(|e| Error::with("internal", e))
 }
 
 #[tauri::command]

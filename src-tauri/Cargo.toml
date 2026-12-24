@@ -1,6 +1,6 @@
 [package]
 name = "ram2"
-version = "2.1.1"
+version = "2.2.0"
 description = "Roblox account manager"
 edition = "2024"
 rust-version = "1.88"

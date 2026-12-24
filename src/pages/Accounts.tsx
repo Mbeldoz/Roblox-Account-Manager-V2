@@ -1,4 +1,4 @@
-import { AppWindow, AtSign, Cookie, Copy, FolderInput, Globe, Hash, Link, LogOut, MoreHorizontal, Pencil, Plus, RefreshCw, Search, ShieldCheck, Trash2, X } from "lucide-react";
+import { AppWindow, AtSign, Cookie, Copy, FolderInput, Globe, Hash, KeyRound, Link, LogOut, MoreHorizontal, Pencil, Plus, RefreshCw, Search, ShieldCheck, Trash2, X } from "lucide-react";
 import { type DragEvent, type MouseEvent, useMemo, useRef, useState } from "react";
 import { type Account, type AppError, api, type Job } from "../api";
 import { ago, errorText, t } from "../i18n";
@@ -84,6 +84,17 @@ export function AccountsPage() {
     const copies: MenuItem[] = [
       "line",
       { label: t("copyUsername"), icon: <AtSign size={16} />, run: () => void copy(a.username) },
+      ...(a.hasPassword
+        ? [
+            {
+              label: t("copyPassword"),
+              icon: <KeyRound size={16} />,
+              run: async () => {
+                if ((await run(api.copyPassword(a.id).then(() => true))) === true) toast(t("copied"));
+              },
+            },
+          ]
+        : []),
       { label: t("copyId"), icon: <Hash size={16} />, run: () => void copy(String(a.id)) },
       { label: t("copyProfile"), icon: <Link size={16} />, run: () => void copy(`https://www.roblox.com/users/${a.id}/profile`) },
       {

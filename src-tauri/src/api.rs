@@ -345,21 +345,40 @@ fn new_cookie(h: &HeaderMap) -> Option<String> {
     cookies.filter(|v| v.starts_with(COOKIE_MARK)).last().map(str::to_owned)
 }
 
-/// Finds every cookie in pasted text, whatever surrounds them.
-pub fn find_cookies(text: &str) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    for part in text.split(COOKIE_MARK).skip(1) {
+#[derive(Debug, PartialEq)]
+pub struct Found {
+    pub cookie: String,
+    /// Empty when the line has none.
+    pub password: String,
+}
+
+/// Finds every cookie in pasted text, whatever surrounds them, and the password in `username:password:cookie` lines.
+pub fn find_cookies(text: &str) -> Vec<Found> {
+    let mut out: Vec<Found> = Vec::new();
+    for (at, _) in text.match_indices(COOKIE_MARK) {
+        let part = &text[at + COOKIE_MARK.len()..];
+        // Not past the next cookie, should this one be cut short.
+        let part = part.split(COOKIE_MARK).next().unwrap_or(part);
         let end = part.find("|_").map(|i| i + 2).unwrap_or(0);
         let tail: String = part[end..].chars().take_while(|c| c.is_ascii_alphanumeric() || "-_.".contains(*c)).collect();
         // Text runs straight on into the next cookie when they are joined with "_"; that never happens with one per line.
         if tail.len() >= 20 {
             let cookie = format!("{COOKIE_MARK}{}{tail}", &part[..end]);
-            if !out.contains(&cookie) {
-                out.push(cookie);
+            if !out.iter().any(|f| f.cookie == cookie) {
+                let before = text[..at].rsplit(['\n', '\r']).next().unwrap_or_default();
+                out.push(Found { cookie, password: password_in(before).unwrap_or_default().to_owned() });
             }
         }
     }
     out
+}
+
+/// The password in `username:password:`. Other text before a cookie has none.
+fn password_in(before: &str) -> Option<&str> {
+    let (user, password) = before.strip_suffix(':')?.split_once(':')?;
+    let user = user.trim();
+    let name = (3..=20).contains(&user.len()) && user.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_');
+    (name || user.contains('@')).then_some(password)
 }
 
 #[cfg(test)]
@@ -467,14 +486,17 @@ mod tests {
     fn reads_the_three_line_formats() {
         let c = |x: &str| format!("{WARN}CAEaAhAB.{}", x.repeat(60));
         let text = format!("bob:pa:ss|_w%rd:{}\r\nalice:{}\r\n{}", c("A"), c("B"), c("C"));
-        assert_eq!(find_cookies(&text), [c("A"), c("B"), c("C")]);
+        let found = |x: &str, p: &str| Found { cookie: c(x), password: p.into() };
+        assert_eq!(find_cookies(&text), [found("A", "pa:ss|_w%rd"), found("B", ""), found("C", "")]);
+        let junk = format!("{{\"a\":\"b\",\"cookie\":\"{}\"}}\n1. x:y:{}", c("A"), c("B"));
+        assert_eq!(find_cookies(&junk), [found("A", ""), found("B", "")]);
     }
 
     #[test]
     fn finds_cookies_in_pasted_text() {
         let (a, b) = (format!("{WARN}{}", "A".repeat(40)), format!("{WARN}{}", "B1_-.".repeat(8)));
         let text = format!("user1:pass:{a}\n\n.ROBLOSECURITY={b}; path=/\n{a}\n");
-        assert_eq!(find_cookies(&text), [a, b]);
+        assert_eq!(find_cookies(&text).into_iter().map(|f| f.cookie).collect::<Vec<_>>(), [a, b]);
         assert!(find_cookies("nothing here").is_empty());
         assert!(find_cookies(&format!("{WARN}short")).is_empty());
     }

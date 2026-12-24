@@ -7,7 +7,7 @@ const HOUR = 3_600_000;
 const now = Date.now();
 const account = (id: number, username: string, rest: Partial<Account> = {}): Account => ({
   id, username, displayName: username, alias: "", note: "", group: "", avatar: null, status: "unknown", proxy: { kind: "default" },
-  added: now, lastUsed: null, lastChecked: null, lastRefreshed: null, ...rest,
+  added: now, lastUsed: null, lastChecked: null, lastRefreshed: null, hasPassword: id % 2 === 1, ...rest,
 });
 const game = (placeId: number, name: string, rest: Partial<Game> = {}): Game => ({ placeId, universeId: placeId, name, icon: null, favorite: false, lastPlayed: 0, ...rest });
 

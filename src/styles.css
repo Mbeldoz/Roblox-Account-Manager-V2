@@ -224,3 +224,6 @@ dialog > footer { display: flex; justify-content: flex-end; gap: 8px; padding: 0
 .toast { max-width: 520px; padding: 9px 15px; border-radius: 10px; background: light-dark(#1f1e1b, #f3f1ea); color: light-dark(#faf9f5, #1f1e1b); box-shadow: var(--shadow); font-weight: 500; }
 .toast.bad { background: var(--bad-soft); color: var(--bad); border: 1px solid currentColor; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation-duration: 2s !important; } }
+
+.with-button { display: flex; gap: 8px; }
+.with-button input { flex: 1; }

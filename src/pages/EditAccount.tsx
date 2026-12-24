@@ -8,10 +8,13 @@ import { ProxySelect } from "../ui/ProxySelect";
 export function EditAccount({ account: a, groups, close }: { account: Account; groups: string[]; close: () => void }) {
   const s = useStore();
   const [form, setForm] = useState({ alias: a.alias, note: a.note, group: a.group, proxy: a.proxy });
+  // `undefined` leaves the saved one alone, "" removes it.
+  const [password, setPassword] = useState<string>();
+  const kept = a.hasPassword && password === undefined;
   const formId = useId();
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if ((await s.run(api.update([a.id], form).then(() => true))) === true) close();
+    if ((await s.run(api.update([a.id], { ...form, password }).then(() => true))) === true) close();
   };
   return (
     <Modal
@@ -41,6 +44,22 @@ export function EditAccount({ account: a, groups, close }: { account: Account; g
         </Field>
         <Field label={t("group")}>{(id) => <GroupInput id={id} groups={groups} value={form.group} set={(group) => setForm({ ...form, group })} />}</Field>
         <Field label={t("proxy")}>{(id) => <ProxySelect id={id} value={form.proxy} set={(proxy) => setForm({ ...form, proxy })} />}</Field>
+        <Field label={t("accountPassword")} hint={t("accountPasswordHint")}>
+          {(id) => (
+            <div className="with-button">
+              <input
+                id={id}
+                type="password"
+                autoComplete="new-password"
+                value={password ?? ""}
+                maxLength={200}
+                placeholder={kept ? t("passwordKept") : t("passwordNone")}
+                onChange={(e) => setPassword(e.target.value || undefined)}
+              />
+              {kept && <Button onClick={() => setPassword("")}>{t("remove")}</Button>}
+            </div>
+          )}
+        </Field>
         <Field label={t("note")}>{(id) => <textarea id={id} rows={3} value={form.note} maxLength={5000} onChange={(e) => setForm({ ...form, note: e.target.value })} />}</Field>
       </form>
     </Modal>

@@ -25,6 +25,7 @@ struct Old {
     alias: Option<String>,
     description: Option<String>,
     group: Option<String>,
+    password: Option<String>,
 }
 
 pub fn read(file: &[u8], password: Option<&str>) -> Result<Vec<Account>> {
@@ -53,6 +54,7 @@ fn convert(o: Old) -> Option<Account> {
         note: o.description.unwrap_or_default(),
         group: o.group.filter(|g| g != "Default").unwrap_or_default(),
         cookie,
+        password: o.password.unwrap_or_default(),
         added: now(),
         ..Account::default()
     })
@@ -92,8 +94,8 @@ mod tests {
 
     #[test]
     fn plain_and_garbage() {
-        let a = read(br#"[{"SecurityToken":"c","Username":"u","UserID":5,"Group":null,"Fields":{},"Valid":true}, {"Username":"no cookie","UserID":6}]"#, None).unwrap();
-        assert_eq!(a.len(), 1);
+        let a = read(br#"[{"SecurityToken":"c","Username":"u","UserID":5,"Group":null,"Password":"p:w","Fields":{},"Valid":true}, {"Username":"no cookie","UserID":6}]"#, None).unwrap();
+        assert_eq!((a.len(), a[0].password.as_str()), (1, "p:w"));
         assert_eq!(read(b"garbage", None).unwrap_err().code, "legacyUnreadable");
     }
 

@@ -42,6 +42,8 @@ pub struct Account {
     pub last_refreshed: Option<i64>,
     pub browser_tracker: i64,
     pub cookie: String,
+    /// Empty when none is saved. Only ever copied for the user, never sent anywhere.
+    pub password: String,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -60,7 +62,7 @@ pub struct Vault {
     pub proxies: Vec<Proxy>,
 }
 
-/// An account without its cookie: all the UI ever sees.
+/// An account without its cookie and password: all the UI ever sees.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AccountView {
@@ -77,6 +79,7 @@ pub struct AccountView {
     pub last_used: Option<i64>,
     pub last_checked: Option<i64>,
     pub last_refreshed: Option<i64>,
+    pub has_password: bool,
 }
 
 impl From<&Account> for AccountView {
@@ -96,6 +99,7 @@ impl From<&Account> for AccountView {
             last_used: a.last_used,
             last_checked: a.last_checked,
             last_refreshed: a.last_refreshed,
+            has_password: !a.password.is_empty(),
         }
     }
 }

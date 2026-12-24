@@ -18,6 +18,7 @@ export interface Account {
   lastUsed: number | null;
   lastChecked: number | null;
   lastRefreshed: number | null;
+  hasPassword: boolean;
 }
 export interface Proxy {
   id: string;
@@ -91,7 +92,7 @@ export type LaunchEvent =
   | { kind: "waiting"; seconds: number }
   | { kind: "done"; started: number; failed: number };
 
-type Patch = Partial<Pick<Account, "alias" | "note" | "group" | "proxy">>;
+type Patch = Partial<Pick<Account, "alias" | "note" | "group" | "proxy">> & { password?: string };
 
 export const api = {
   snapshot: () => invoke<Snapshot>("snapshot"),
@@ -104,6 +105,7 @@ export const api = {
   move: (ids: number[], before: number | null, group: string) => invoke<void>("move_accounts", { ids, before, group }),
   remove: (ids: number[]) => invoke<void>("remove_accounts", { ids }),
   copyCookie: (id: number) => invoke<void>("copy_cookie", { id }),
+  copyPassword: (id: number) => invoke<void>("copy_password", { id }),
   copyText: (text: string) => invoke<void>("copy_text", { text }),
   cookies: (ids: number[], job: Job) => invoke<AppError[]>("cookies", { ids, job }),
   browse: (id: number) => invoke<void>("browse", { id }),
