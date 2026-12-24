@@ -36,7 +36,16 @@ jobs:
       - name: Separate browser goes through the proxy
         run: |
           cargo build --locked --features custom-protocol --manifest-path src-tauri/Cargo.toml
+          # WebView2 ignores its environment variable in a program run as administrator, as here.
+          foreach ($root in 'HKLM', 'HKCU') {
+            reg add "$root\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments" /v ram2.exe /d "--remote-debugging-port=0" /f
+          }
           node src-tauri/tests/browser.mjs
+          $failed = $LASTEXITCODE
+          foreach ($root in 'HKLM', 'HKCU') {
+            reg delete "$root\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments" /f
+          }
+          exit $failed
       - name: Installer
         run: npx tauri build
       - name: Installed app starts

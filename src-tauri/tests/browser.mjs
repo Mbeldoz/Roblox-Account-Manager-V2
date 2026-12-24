@@ -1,4 +1,4 @@
-// Windows only, needs a debug build. Opens an account's browser in the real app and checks that it
+// Windows only, needs a debug build and WebView2's devtools turned on (see .github/workflows/windows.yml). Opens an account's browser in the real app and checks that it
 // goes through a SOCKS5 proxy with a password. Roblox and the proxy are both faked here.
 import assert from "node:assert";
 import { execFileSync, spawn } from "node:child_process";
@@ -49,7 +49,7 @@ const data = path.join(process.env.LOCALAPPDATA, "com.mbeldoz.ram2");
 const roaming = path.join(process.env.APPDATA, "com.mbeldoz.ram2");
 const app = spawn(path.resolve("src-tauri/target/debug/ram2.exe"), {
   stdio: "inherit",
-  env: { ...process.env, RAM2_FAKE_API: "http://127.0.0.1:5599", WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=0" },
+  env: { ...process.env, RAM2_FAKE_API: "http://127.0.0.1:5599" },
 });
 
 /** A devtools connection to the page of the profile whose folder starts with `prefix`. */
