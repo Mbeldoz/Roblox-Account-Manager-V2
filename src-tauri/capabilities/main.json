@@ -1,0 +1,6 @@
+{
+  "identifier": "main",
+  "description": "Only the app window. Roblox windows match nothing here, so web pages cannot call the app.",
+  "windows": ["main"],
+  "permissions": ["core:default", "dialog:allow-open"]
+}
