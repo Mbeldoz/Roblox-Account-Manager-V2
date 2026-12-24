@@ -4,7 +4,7 @@ Aplikasi Windows untuk menyimpan akun Roblox dan masuk ke game dengan akun yang 
 
 ## Fitur
 
-- **Akun**: tambah lewat login di jendela Roblox, tempel cookie, atau impor `AccountData.json` dari RAM lama. Ada grup, alias, catatan, pencarian, dan urutan dengan seret.
+- **Akun**: tambah lewat login di jendela Roblox, tempel cookie (`username:password:cookie`, `username:cookie`, atau `cookie`, satu per baris), atau impor `AccountData.json` dari RAM lama. Ada grup, alias, catatan, pencarian, dan urutan dengan seret.
 - **Main**: isi Place ID, link game, link private server, atau `@username`, lalu luncurkan satu atau beberapa akun dengan jeda di antaranya. Game yang pernah dimainkan bisa disimpan.
 - **Server**: lihat server publik dan masuk ke server tertentu.
 - **Browser terpisah**: tombol jendela di tiap akun membuka roblox.com dalam keadaan sudah login, di browser milik aplikasi ini. Cookie dan riwayatnya terpisah dari browser utamamu dan dari akun lain, dan proxy akun itu dipakai kalau ada.

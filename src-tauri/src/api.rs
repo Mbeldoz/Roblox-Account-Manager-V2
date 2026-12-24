@@ -464,6 +464,13 @@ mod tests {
     }
 
     #[test]
+    fn reads_the_three_line_formats() {
+        let c = |x: &str| format!("{WARN}CAEaAhAB.{}", x.repeat(60));
+        let text = format!("bob:pa:ss|_w%rd:{}\r\nalice:{}\r\n{}", c("A"), c("B"), c("C"));
+        assert_eq!(find_cookies(&text), [c("A"), c("B"), c("C")]);
+    }
+
+    #[test]
     fn finds_cookies_in_pasted_text() {
         let (a, b) = (format!("{WARN}{}", "A".repeat(40)), format!("{WARN}{}", "B1_-.".repeat(8)));
         let text = format!("user1:pass:{a}\n\n.ROBLOSECURITY={b}; path=/\n{a}\n");

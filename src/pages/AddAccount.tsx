@@ -54,7 +54,7 @@ export function AddAccount({ groups, close }: { groups: string[]; close: () => v
       <p className="lead">{t(`${way}Text`)}</p>
       {way === "byCookie" && (
         <Field label="Cookie">
-          {(id) => <textarea id={id} className="mono" rows={5} spellCheck={false} value={text} placeholder="_|WARNING:-DO-NOT-SHARE-THIS…" onChange={(e) => setText(e.target.value)} />}
+          {(id) => <textarea id={id} className="mono" rows={5} spellCheck={false} value={text} placeholder={"username:password:_|WARNING:-DO-NOT-SHARE…\nusername:_|WARNING:-DO-NOT-SHARE…\n_|WARNING:-DO-NOT-SHARE…"} onChange={(e) => setText(e.target.value)} />}
         </Field>
       )}
       {way !== "byLegacy" && (
