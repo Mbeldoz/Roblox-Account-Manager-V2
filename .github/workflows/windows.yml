@@ -33,6 +33,10 @@ jobs:
       - name: Tests
         working-directory: src-tauri
         run: cargo test --locked
+      - name: Separate browser goes through the proxy
+        run: |
+          cargo build --locked --features custom-protocol --manifest-path src-tauri/Cargo.toml
+          node src-tauri/tests/browser.mjs
       - name: Installer
         run: npx tauri build
       - name: Installed app starts
@@ -47,10 +51,6 @@ jobs:
           if ($app.HasExited) { throw "The app exited with code $($app.ExitCode)" }
           if ($app.MainWindowTitle -ne 'Roblox Account Manager') { throw "Unexpected window: '$($app.MainWindowTitle)'" }
           Stop-Process $app
-      - name: Separate browser goes through the proxy
-        run: |
-          cargo build --locked --features custom-protocol --manifest-path src-tauri/Cargo.toml
-          node src-tauri/tests/browser.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: installer

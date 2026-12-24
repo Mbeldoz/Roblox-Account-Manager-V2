@@ -1,7 +1,7 @@
 // Windows only, needs a debug build. Opens an account's browser in the real app and checks that it
 // goes through a SOCKS5 proxy with a password. Roblox and the proxy are both faked here.
 import assert from "node:assert";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import net from "node:net";
@@ -9,12 +9,13 @@ import path from "node:path";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (what, f) => {
+  let last;
   for (let i = 0; i < 60; i++) {
-    const v = await Promise.resolve().then(f).catch(() => null);
+    const v = await Promise.resolve().then(f).catch((e) => void (last = e));
     if (v) return v;
     await sleep(500);
   }
-  throw new Error(`timed out: ${what}`);
+  throw new Error(`timed out: ${what}`, { cause: last });
 };
 
 const api = http
@@ -103,7 +104,10 @@ try {
   console.log("OK. Through the proxy:", [...new Set(targets)].join(", "), "| WebRTC candidates:", JSON.stringify(candidates));
   code = 0;
 } catch (e) {
-  console.error(e, { targets });
+  console.error(e, { targets, exit: app.exitCode });
+  for (const d of [data, roaming]) if (fs.existsSync(d)) console.error(d, fs.readdirSync(d, { recursive: true }).filter((f) => f.split(path.sep).length < 4).join(" "));
+  const ps = "Get-CimInstance Win32_Process -Filter \"name='msedgewebview2.exe' or name='ram2.exe'\" | ForEach-Object { $_.ProcessId.ToString() + ' ' + $_.CommandLine }; Get-NetTCPConnection -State Listen | ForEach-Object { $_.LocalPort.ToString() + ' ' + $_.OwningProcess }";
+  console.error(execFileSync("powershell", ["-NoProfile", "-Command", ps], { encoding: "utf8" }));
 } finally {
   app.kill();
   api.close();
